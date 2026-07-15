@@ -4,16 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
-];
 
 const PIECES = [
   null,
@@ -27,6 +17,85 @@ const PIECES = [
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+
+let currentTheme = 'retro';
+
+const THEMES = {
+  retro: {
+    colors: [null,'#4dd0e1','#ffd54f','#ba68c8','#81c784','#e57373','#7986cb','#ffb74d'],
+    gridColor: '#22222e',
+    boardBg: '#1a1a25',
+    drawBlockFn(context, x, y, colorIndex, size, alpha) {
+      if (!colorIndex) return;
+      const color = this.colors[colorIndex];
+      context.globalAlpha = alpha ?? 1;
+      context.fillStyle = color;
+      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+      context.globalAlpha = 1;
+    }
+  },
+  neon: {
+    colors: [null,'#00fff0','#ffe600','#dd00ff','#00ff88','#ff2255','#4488ff','#ff8800'],
+    gridColor: '#0a0a12',
+    boardBg: '#050508',
+    drawBlockFn(context, x, y, colorIndex, size, alpha) {
+      if (!colorIndex) return;
+      const color = this.colors[colorIndex];
+      const isGhost = (alpha ?? 1) < 1;
+      context.globalAlpha = alpha ?? 1;
+      context.shadowColor = color;
+      context.shadowBlur = isGhost ? 4 : 14;
+      context.fillStyle = color;
+      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+      context.shadowBlur = 0;
+      context.fillStyle = 'rgba(255,255,255,0.18)';
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+      context.globalAlpha = 1;
+    }
+  },
+  pastel: {
+    colors: [null,'#a8e6e6','#ffe8a0','#d8b0e8','#b8ddb8','#f0b0b0','#b0b8e8','#ffd0a0'],
+    gridColor: '#d4d4e0',
+    boardBg: '#f0f0f8',
+    drawBlockFn(context, x, y, colorIndex, size, alpha) {
+      if (!colorIndex) return;
+      const color = this.colors[colorIndex];
+      context.globalAlpha = alpha ?? 1;
+      context.fillStyle = color;
+      context.beginPath();
+      context.roundRect(x * size + 1, y * size + 1, size - 2, size - 2, 6);
+      context.fill();
+      context.fillStyle = 'rgba(255,255,255,0.35)';
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+      context.globalAlpha = 1;
+    }
+  },
+  pixel: {
+    colors: [null,'#4dd0e1','#ffd54f','#ba68c8','#81c784','#e57373','#7986cb','#ffb74d'],
+    gridColor: '#22222e',
+    boardBg: '#1a1a25',
+    drawBlockFn(context, x, y, colorIndex, size, alpha) {
+      if (!colorIndex) return;
+      const color = this.colors[colorIndex];
+      context.globalAlpha = alpha ?? 1;
+      context.fillStyle = color;
+      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+      // pixel-art corner dots
+      context.fillStyle = 'rgba(0,0,0,0.28)';
+      const px = 4;
+      const bx = x * size + 2, by = y * size + 2;
+      context.fillRect(bx, by, px, px);                          // top-left
+      context.fillRect(bx + size - px - 2, by, px, px);         // top-right
+      context.fillRect(bx, by + size - px - 2, px, px);         // bottom-left
+      context.fillRect(bx + size - px - 2, by + size - px - 2, px, px); // bottom-right
+      context.globalAlpha = 1;
+    }
+  }
+};
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -157,19 +226,13 @@ function updateHUD() {
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
-  if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  THEMES[currentTheme].drawBlockFn(context, x, y, colorIndex, size, alpha);
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = THEMES[currentTheme].gridColor;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -183,6 +246,17 @@ function drawGrid() {
     ctx.lineTo(COLS * BLOCK, r * BLOCK);
     ctx.stroke();
   }
+}
+
+function applyTheme(name) {
+  if (!THEMES[name]) name = 'retro';
+  currentTheme = name;
+  localStorage.setItem('tetris-theme', name);
+  const bg = THEMES[name].boardBg;
+  canvas.style.background = bg;
+  nextCanvas.style.background = bg;
+  const skinSelect = document.getElementById('skin-select');
+  if (skinSelect) skinSelect.value = name;
 }
 
 function draw() {
@@ -301,4 +375,11 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
+document.getElementById('skin-select').addEventListener('change', e => {
+  applyTheme(e.target.value);
+  draw();
+  drawNext();
+});
+
+applyTheme(localStorage.getItem('tetris-theme') || 'retro');
 init();
